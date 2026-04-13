@@ -3,44 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Çå´úÖ÷È¨ËğºÄ¼à¿Ø | WebGIS Ê±¿Õ¶¯Ì¬Ô­ĞÍ</title>
+    <title>æ¸…ä»£ä¸»æƒæŸè€—ç›‘æ§ | WebGIS æ—¶ç©ºåŠ¨æ€åŸå‹</title>
     
-    <!-- ÒıÈë OpenLayers 8.x CSS ºÍ JS -->
+    <!-- å¼•å…¥ OpenLayers 8.x CSS å’Œ JS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@8.2.0/ol.css">
     <script src="https://cdn.jsdelivr.net/npm/ol@8.2.0/dist/ol.js"></script>
     
-    <!-- ÒıÈë ECharts 5.x JS -->
+    <!-- å¼•å…¥ ECharts 5.x JS -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 
     <style>
-        /* »ù´¡ÖØÖÃ */
+        /* åŸºç¡€é‡ç½® */
         body, html {
             margin: 0;
             padding: 0;
             height: 100%;
             font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
-            overflow: hidden; /* ·ÀÖ¹Ò³Ãæ¹ö¶¯ */
+            overflow: hidden; /* é˜²æ­¢é¡µé¢æ»šåŠ¨ */
         }
 
-        /* µ×²ãµØÍ¼ÆÌÂúÈ«ÆÁ */
+        /* åº•å±‚åœ°å›¾é“ºæ»¡å…¨å± */
         #map {
             width: 100%;
             height: 100%;
-            background-color: #e5e3df; /* ¹Ç¼ÜÆÁ±³¾°É« */
+            background-color: #e5e3df; /* éª¨æ¶å±èƒŒæ™¯è‰² */
         }
 
-        /* ×ó²àÍ³¼Æ¿´°å (Dashboard) */
+        /* å·¦ä¾§ç»Ÿè®¡çœ‹æ¿ (Dashboard) */
         #dashboard {
             position: absolute;
             top: 20px;
             left: 20px;
             width: 350px;
-            background-color: rgba(255, 255, 255, 0.9); /* °ëÍ¸Ã÷°×É«±³¾° */
+            background-color: rgba(255, 255, 255, 0.9); /* åŠé€æ˜ç™½è‰²èƒŒæ™¯ */
             border-radius: 10px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
             padding: 20px;
-            z-index: 1000; /* È·±£ÔÚµØÍ¼ÉÏ·½ */
-            backdrop-filter: blur(5px); /* Ã«²£Á§Ğ§¹û */
+            z-index: 1000; /* ç¡®ä¿åœ¨åœ°å›¾ä¸Šæ–¹ */
+            backdrop-filter: blur(5px); /* æ¯›ç»ç’ƒæ•ˆæœ */
         }
 
         #dashboard h2 {
@@ -74,7 +74,7 @@
             height: 250px;
         }
 
-        /* µ×²¿Ê±¼äÖá (Timeline) */
+        /* åº•éƒ¨æ—¶é—´è½´ (Timeline) */
         #timeline-container {
             position: absolute;
             bottom: 30px;
@@ -100,58 +100,58 @@
             text-align: center;
         }
 
-        /* »¬¿éÑùÊ½ÓÅ»¯ */
+        /* æ»‘å—æ ·å¼ä¼˜åŒ– */
         #year-slider {
             flex-grow: 1;
             cursor: pointer;
-            accent-color: #d9534f; /* ÏÖ´úä¯ÀÀÆ÷»¬¿éÑÕÉ« */
+            accent-color: #d9534f; /* ç°ä»£æµè§ˆå™¨æ»‘å—é¢œè‰² */
         }
     </style>
 </head>
 <body>
 
-    <!-- 1. µ×²ãµØÍ¼ÈİÆ÷ -->
+    <!-- 1. åº•å±‚åœ°å›¾å®¹å™¨ -->
     <div id="map"></div>
 
-    <!-- 2. ×ó²àÍ³¼Æ¿´°å -->
+    <!-- 2. å·¦ä¾§ç»Ÿè®¡çœ‹æ¿ -->
     <div id="dashboard">
-        <h2>Çå´úÖ÷È¨ËğºÄ¼à¿Ø</h2>
+        <h2>æ¸…ä»£ä¸»æƒæŸè€—ç›‘æ§</h2>
         <div class="stat-box">
-            ÀÛ¼Æ¿ª·Å¿Ú°¶
+            ç´¯è®¡å¼€æ”¾å£å²¸
             <span class="stat-number" id="port-count">0</span>
         </div>
-        <!-- ECharts ÈİÆ÷ -->
+        <!-- ECharts å®¹å™¨ -->
         <div id="chart-container"></div>
     </div>
 
-    <!-- 3. µ×²¿Ê±¼äÖá¿ØÖÆ -->
+    <!-- 3. åº•éƒ¨æ—¶é—´è½´æ§åˆ¶ -->
     <div id="timeline-container">
         <span id="year-display">1840</span>
         <input type="range" id="year-slider" min="1840" max="1911" value="1840" step="1">
     </div>
 
-    <!-- ºËĞÄÂß¼­½Å±¾ -->
+    <!-- æ ¸å¿ƒé€»è¾‘è„šæœ¬ -->
     <script>
         // ==========================================
-        // µÚÒ»²¿·Ö£ºÄ£ÄâÊı¾İÔ´ (Mock Data)
+        // ç¬¬ä¸€éƒ¨åˆ†ï¼šæ¨¡æ‹Ÿæ•°æ®æº (Mock Data)
         // ==========================================
         const treatyData = [
-            { year: 1842, name: "ÄÏ¾©ÌõÔ¼", country: "Ó¢¹ú", ports: 5, area: 80, coords: [114.17, 22.28], type: "cession" },
-            { year: 1858, name: "Ìì½òÌõÔ¼", country: "Ó¢·¨", ports: 10, area: 0, coords: [114.30, 30.59], type: "port" },
-            { year: 1860, name: "±±¾©ÌõÔ¼", country: "¶í¹ú", ports: 0, area: 400000, coords: [131.90, 43.12], type: "cession" },
-            { year: 1895, name: "Âí¹ØÌõÔ¼", country: "ÈÕ±¾", ports: 4, area: 36000, coords: [121.50, 23.60], type: "cession" }
+            { year: 1842, name: "å—äº¬æ¡çº¦", country: "è‹±å›½", ports: 5, area: 80, coords: [114.17, 22.28], type: "cession" },
+            { year: 1858, name: "å¤©æ´¥æ¡çº¦", country: "è‹±æ³•", ports: 10, area: 0, coords: [114.30, 30.59], type: "port" },
+            { year: 1860, name: "åŒ—äº¬æ¡çº¦", country: "ä¿„å›½", ports: 0, area: 400000, coords: [131.90, 43.12], type: "cession" },
+            { year: 1895, name: "é©¬å…³æ¡çº¦", country: "æ—¥æœ¬", ports: 4, area: 36000, coords: [121.50, 23.60], type: "cession" }
         ];
 
         // ==========================================
-        // µÚ¶ş²¿·Ö£ºµØÍ¼³õÊ¼»¯ (OpenLayers)
+        // ç¬¬äºŒéƒ¨åˆ†ï¼šåœ°å›¾åˆå§‹åŒ– (OpenLayers)
         // ==========================================
-        // ´´½¨Ò»¸öÓÃÓÚ´æ·ÅÌõÔ¼¿Õ¼äÒªËØµÄÊ¸Á¿Êı¾İÔ´
+        // åˆ›å»ºä¸€ä¸ªç”¨äºå­˜æ”¾æ¡çº¦ç©ºé—´è¦ç´ çš„çŸ¢é‡æ•°æ®æº
         const vectorSource = new ol.source.Vector();
         
-        // ´´½¨Ê¸Á¿Í¼²ã
+        // åˆ›å»ºçŸ¢é‡å›¾å±‚
         const vectorLayer = new ol.layer.Vector({
             source: vectorSource,
-            // Ä¬ÈÏäÖÈ¾ÑùÊ½£¨ÔÚÌí¼ÓÒªËØÊ±»á¾ßÌå¸²¸Ç£©
+            // é»˜è®¤æ¸²æŸ“æ ·å¼ï¼ˆåœ¨æ·»åŠ è¦ç´ æ—¶ä¼šå…·ä½“è¦†ç›–ï¼‰
             style: new ol.style.Style({
                 image: new ol.style.Circle({
                     radius: 8,
@@ -161,33 +161,33 @@
             })
         });
 
-        // ³õÊ¼»¯µØÍ¼¶ÔÏó
+        // åˆå§‹åŒ–åœ°å›¾å¯¹è±¡
         const map = new ol.Map({
-            target: 'map', // °ó¶¨ div ÈİÆ÷
+            target: 'map', // ç»‘å®š div å®¹å™¨
             layers: [
-                // ¼ÓÔØ OSM (OpenStreetMap) »ù´¡µ×Í¼
+                // åŠ è½½ OSM (OpenStreetMap) åŸºç¡€åº•å›¾
                 new ol.layer.Tile({
                     source: new ol.source.OSM()
                 }),
-                vectorLayer // ½«ÎÒÃÇµÄÊ¸Á¿Í¼²ãµş¼ÓÉÏÈ¥
+                vectorLayer // å°†æˆ‘ä»¬çš„çŸ¢é‡å›¾å±‚å åŠ ä¸Šå»
             ],
             view: new ol.View({
-                center: ol.proj.fromLonLat([110, 35]), // ÊÓÒ°ÖĞĞÄ¶Ô×¼ÖĞ¹ú°æÍ¼
-                zoom: 4 // ³õÊ¼Ëõ·Å¼¶±ğ
+                center: ol.proj.fromLonLat([110, 35]), // è§†é‡ä¸­å¿ƒå¯¹å‡†ä¸­å›½ç‰ˆå›¾
+                zoom: 4 // åˆå§‹ç¼©æ”¾çº§åˆ«
             })
         });
 
         // ==========================================
-        // µÚÈı²¿·Ö£ºÍ¼±í³õÊ¼»¯ (ECharts)
+        // ç¬¬ä¸‰éƒ¨åˆ†ï¼šå›¾è¡¨åˆå§‹åŒ– (ECharts)
         // ==========================================
         const chartDom = document.getElementById('chart-container');
         const myChart = echarts.init(chartDom);
         
-        // äÖÈ¾»ò¸üĞÂÍ¼±íµÄÍ¨ÓÃº¯Êı
+        // æ¸²æŸ“æˆ–æ›´æ–°å›¾è¡¨çš„é€šç”¨å‡½æ•°
         function renderChart(countryData) {
             const option = {
                 title: {
-                    text: '¸÷¹úÇÖÕ¼ÁìÍÁÃæ»ı¹ÀËã (Æ½·½¹«Àï)',
+                    text: 'å„å›½ä¾µå é¢†åœŸé¢ç§¯ä¼°ç®— (å¹³æ–¹å…¬é‡Œ)',
                     textStyle: { fontSize: 13, color: '#666' }
                 },
                 tooltip: {
@@ -199,7 +199,7 @@
                 },
                 xAxis: {
                     type: 'category',
-                    data: Object.keys(countryData), // xÖáÎª¹ú¼ÒÃû³Æ
+                    data: Object.keys(countryData), // xè½´ä¸ºå›½å®¶åç§°
                     axisTick: { alignWithLabel: true }
                 },
                 yAxis: {
@@ -207,18 +207,18 @@
                 },
                 series: [
                     {
-                        name: 'Ãæ»ı',
+                        name: 'é¢ç§¯',
                         type: 'bar',
                         barWidth: '60%',
-                        data: Object.values(countryData), // yÖáÎªÃæ»ıÊıÖµ
+                        data: Object.values(countryData), // yè½´ä¸ºé¢ç§¯æ•°å€¼
                         itemStyle: {
                             color: function(params) {
-                                // ¶¯Ì¬·ÖÅä¹ú¼ÒÑÕÉ«
+                                // åŠ¨æ€åˆ†é…å›½å®¶é¢œè‰²
                                 const colorMap = {
-                                    'Ó¢¹ú': '#e74c3c', // ºì
-                                    'Ó¢·¨': '#e67e22', // ³È
-                                    '¶í¹ú': '#2ecc71', // ÂÌ
-                                    'ÈÕ±¾': '#9b59b6'  // ×Ï
+                                    'è‹±å›½': '#e74c3c', // çº¢
+                                    'è‹±æ³•': '#e67e22', // æ©™
+                                    'ä¿„å›½': '#2ecc71', // ç»¿
+                                    'æ—¥æœ¬': '#9b59b6'  // ç´«
                                 };
                                 return colorMap[params.name] || '#3498db';
                             }
@@ -230,42 +230,42 @@
         }
 
         // ==========================================
-        // µÚËÄ²¿·Ö£ººËĞÄ½»»¥Âß¼­ (Ê±¿Õ¶¯Ì¬Áª¶¯)
+        // ç¬¬å››éƒ¨åˆ†ï¼šæ ¸å¿ƒäº¤äº’é€»è¾‘ (æ—¶ç©ºåŠ¨æ€è”åŠ¨)
         // ==========================================
         
-        // ºËĞÄ¸üĞÂº¯Êı£º½ÓÊÕµ±Ç°Äê·İ×÷Îª²ÎÊı
+        // æ ¸å¿ƒæ›´æ–°å‡½æ•°ï¼šæ¥æ”¶å½“å‰å¹´ä»½ä½œä¸ºå‚æ•°
         function updateSystem(currentYear) {
-            // 1. ¸üĞÂ UI ÉÏµÄÄê·İÏÔÊ¾
+            // 1. æ›´æ–° UI ä¸Šçš„å¹´ä»½æ˜¾ç¤º
             document.getElementById('year-display').innerText = currentYear;
 
-            // 2. ¹ıÂËÊı¾İ£ºÖ»±£ÁôÇ©Ô¼Äê·İĞ¡ÓÚµÈÓÚµ±Ç°»¬¿éÄê·İµÄÌõÔ¼
+            // 2. è¿‡æ»¤æ•°æ®ï¼šåªä¿ç•™ç­¾çº¦å¹´ä»½å°äºç­‰äºå½“å‰æ»‘å—å¹´ä»½çš„æ¡çº¦
             const filteredData = treatyData.filter(item => item.year <= currentYear);
 
-            // 3. ÇåÀí¾ÉÊı¾İ£¬×¼±¸ÖØĞÂäÖÈ¾
-            vectorSource.clear(); // Çå¿ÕµØÍ¼ÉÏµÄËùÓĞµã
-            let totalPorts = 0;   // ÀÛ¼Æ¿Ú°¶¼ÆÊıÆ÷
-            let areaStats = {};   // ¹ú¼ÒÃæ»ıÍ³¼Æ¶ÔÏó
+            // 3. æ¸…ç†æ—§æ•°æ®ï¼Œå‡†å¤‡é‡æ–°æ¸²æŸ“
+            vectorSource.clear(); // æ¸…ç©ºåœ°å›¾ä¸Šçš„æ‰€æœ‰ç‚¹
+            let totalPorts = 0;   // ç´¯è®¡å£å²¸è®¡æ•°å™¨
+            let areaStats = {};   // å›½å®¶é¢ç§¯ç»Ÿè®¡å¯¹è±¡
 
-            // 4. ±éÀú¹ıÂËºóµÄÊı¾İ½øĞĞ´¦Àí
+            // 4. éå†è¿‡æ»¤åçš„æ•°æ®è¿›è¡Œå¤„ç†
             filteredData.forEach(item => {
-                // --- Í³¼ÆÂß¼­ ---
-                totalPorts += item.ports; // ÀÛ¼Ó¿Ú°¶
+                // --- ç»Ÿè®¡é€»è¾‘ ---
+                totalPorts += item.ports; // ç´¯åŠ å£å²¸
                 if (item.area > 0) {
-                    // Èç¹û¸Ã¹ú¼ÒÒÑÓĞ¼ÇÂ¼ÔòÀÛ¼Ó£¬·ñÔò³õÊ¼»¯
+                    // å¦‚æœè¯¥å›½å®¶å·²æœ‰è®°å½•åˆ™ç´¯åŠ ï¼Œå¦åˆ™åˆå§‹åŒ–
                     areaStats[item.country] = (areaStats[item.country] || 0) + item.area;
                 }
 
-                // --- µØÍ¼´òµãÂß¼­ ---
+                // --- åœ°å›¾æ‰“ç‚¹é€»è¾‘ ---
                 const feature = new ol.Feature({
                     geometry: new ol.geom.Point(ol.proj.fromLonLat(item.coords)),
                     name: item.name
                 });
 
-                // Îª²»Í¬µÄ¹ú¼ÒÉèÖÃ²»Í¬µÄÑÕÉ«
-                let color = '#3498db'; // Ä¬ÈÏÀ¶
-                if (item.country.includes('Ó¢')) color = '#e74c3c';
-                if (item.country.includes('¶í')) color = '#2ecc71';
-                if (item.country.includes('ÈÕ')) color = '#9b59b6';
+                // ä¸ºä¸åŒçš„å›½å®¶è®¾ç½®ä¸åŒçš„é¢œè‰²
+                let color = '#3498db'; // é»˜è®¤è“
+                if (item.country.includes('è‹±')) color = '#e74c3c';
+                if (item.country.includes('ä¿„')) color = '#2ecc71';
+                if (item.country.includes('æ—¥')) color = '#9b59b6';
 
                 feature.setStyle(new ol.style.Style({
                     image: new ol.style.Circle({
@@ -278,30 +278,30 @@
                 vectorSource.addFeature(feature);
             });
 
-            // 5. ¸üĞÂ×ó²àÃæ°åµÄÊı×Ö
+            // 5. æ›´æ–°å·¦ä¾§é¢æ¿çš„æ•°å­—
             document.getElementById('port-count').innerText = totalPorts;
 
-            // 6. ÖØĞÂäÖÈ¾ ECharts Í¼±í
+            // 6. é‡æ–°æ¸²æŸ“ ECharts å›¾è¡¨
             renderChart(areaStats);
         }
 
         // ==========================================
-        // µÚÎå²¿·Ö£ºÊÂ¼ş°ó¶¨Óë³õÊ¼»¯
+        // ç¬¬äº”éƒ¨åˆ†ï¼šäº‹ä»¶ç»‘å®šä¸åˆå§‹åŒ–
         // ==========================================
         
-        // ¼àÌı»¬¿éÍÏ¶¯ÊÂ¼ş
+        // ç›‘å¬æ»‘å—æ‹–åŠ¨äº‹ä»¶
         const slider = document.getElementById('year-slider');
         slider.addEventListener('input', function(e) {
             const selectedYear = parseInt(e.target.value, 10);
-            updateSystem(selectedYear); // ´¥·¢ÏµÍ³¸üĞÂ
+            updateSystem(selectedYear); // è§¦å‘ç³»ç»Ÿæ›´æ–°
         });
 
-        // ¼àÌı´°¿Ú´óĞ¡¸Ä±ä£¬Ê¹Í¼±í×ÔÊÊÓ¦
+        // ç›‘å¬çª—å£å¤§å°æ”¹å˜ï¼Œä½¿å›¾è¡¨è‡ªé€‚åº”
         window.addEventListener('resize', function() {
             myChart.resize();
         });
 
-        // Ò³Ãæ¼ÓÔØÍê³Éºó£¬×Ô¶¯´¥·¢Ò»´Î 1840 Äê£¨³õÊ¼×´Ì¬£©µÄäÖÈ¾
+        // é¡µé¢åŠ è½½å®Œæˆåï¼Œè‡ªåŠ¨è§¦å‘ä¸€æ¬¡ 1840 å¹´ï¼ˆåˆå§‹çŠ¶æ€ï¼‰çš„æ¸²æŸ“
         updateSystem(1840);
 
     </script>
