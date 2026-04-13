@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>清代主权损耗监控 | WebGIS 时空动态原型</title>
+    
+    <!-- 引入 OpenLayers 8.x CSS 和 JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@8.2.0/ol.css">
+    <script src="https://cdn.jsdelivr.net/npm/ol@8.2.0/dist/ol.js"></script>
+    
+    <!-- 引入 ECharts 5.x JS -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <style>
+        /* 基础重置 */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            overflow: hidden; /* 防止页面滚动 */
+        }
+
+        /* 底层地图铺满全屏 */
+        #map {
+            width: 100%;
+            height: 100%;
+            background-color: #e5e3df; /* 骨架屏背景色 */
+        }
+
+        /* 左侧统计看板 (Dashboard) */
+        #dashboard {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 350px;
+            background-color: rgba(255, 255, 255, 0.9); /* 半透明白色背景 */
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            z-index: 1000; /* 确保在地图上方 */
+            backdrop-filter: blur(5px); /* 毛玻璃效果 */
+        }
+
+        #dashboard h2 {
+            margin: 0 0 15px 0;
+            font-size: 20px;
+            color: #333;
+            border-bottom: 2px solid #d9534f;
+            padding-bottom: 10px;
+        }
+
+        .stat-box {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #d9534f;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #d9534f;
+            display: block;
+            margin-top: 5px;
+        }
+
+        #chart-container {
+            width: 100%;
+            height: 250px;
+        }
+
+        /* 底部时间轴 (Timeline) */
+        #timeline-container {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            min-width: 600px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 50px;
+            padding: 15px 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #year-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-right: 20px;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* 滑块样式优化 */
+        #year-slider {
+            flex-grow: 1;
+            cursor: pointer;
+            accent-color: #d9534f; /* 现代浏览器滑块颜色 */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 底层地图容器 -->
+    <div id="map"></div>
+
+    <!-- 2. 左侧统计看板 -->
+    <div id="dashboard">
+        <h2>清代主权损耗监控</h2>
+        <div class="stat-box">
+            累计开放口岸
+            <span class="stat-number" id="port-count">0</span>
+        </div>
+        <!-- ECharts 容器 -->
+        <div id="chart-container"></div>
+    </div>
+
+    <!-- 3. 底部时间轴控制 -->
+    <div id="timeline-container">
+        <span id="year-display">1840</span>
+        <input type="range" id="year-slider" min="1840" max="1911" value="1840" step="1">
+    </div>
+
+    <!-- 核心逻辑脚本 -->
+    <script>
+        // ==========================================
+        // 第一部分：模拟数据源 (Mock Data)
+        // ==========================================
+        const treatyData = [
+            { year: 1842, name: "南京条约", country: "英国", ports: 5, area: 80, coords: [114.17, 22.28], type: "cession" },
+            { year: 1858, name: "天津条约", country: "英法", ports: 10, area: 0, coords: [114.30, 30.59], type: "port" },
+            { year: 1860, name: "北京条约", country: "俄国", ports: 0, area: 400000, coords: [131.90, 43.12], type: "cession" },
+            { year: 1895, name: "马关条约", country: "日本", ports: 4, area: 36000, coords: [121.50, 23.60], type: "cession" }
+        ];
+
+        // ==========================================
+        // 第二部分：地图初始化 (OpenLayers)
+        // ==========================================
+        // 创建一个用于存放条约空间要素的矢量数据源
+        const vectorSource = new ol.source.Vector();
+        
+        // 创建矢量图层
+        const vectorLayer = new ol.layer.Vector({
+            source: vectorSource,
+            // 默认渲染样式（在添加要素时会具体覆盖）
+            style: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 8,
+                    fill: new ol.style.Fill({ color: 'red' }),
+                    stroke: new ol.style.Stroke({ color: 'white', width: 2 })
+                })
+            })
+        });
+
+        // 初始化地图对象
+        const map = new ol.Map({
+            target: 'map', // 绑定 div 容器
+            layers: [
+                // 加载 OSM (OpenStreetMap) 基础底图
+                new ol.layer.Tile({
+                    source: new ol.source.OSM()
+                }),
+                vectorLayer // 将我们的矢量图层叠加上去
+            ],
+            view: new ol.View({
+                center: ol.proj.fromLonLat([110, 35]), // 视野中心对准中国版图
+                zoom: 4 // 初始缩放级别
+            })
+        });
+
+        // ==========================================
+        // 第三部分：图表初始化 (ECharts)
+        // ==========================================
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+        
+        // 渲染或更新图表的通用函数
+        function renderChart(countryData) {
+            const option = {
+                title: {
+                    text: '各国侵占领土面积估算 (平方公里)',
+                    textStyle: { fontSize: 13, color: '#666' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                grid: {
+                    left: '3%', right: '4%', bottom: '3%', containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: Object.keys(countryData), // x轴为国家名称
+                    axisTick: { alignWithLabel: true }
+                },
+                yAxis: {
+                    type: 'value'
+                },
+                series: [
+                    {
+                        name: '面积',
+                        type: 'bar',
+                        barWidth: '60%',
+                        data: Object.values(countryData), // y轴为面积数值
+                        itemStyle: {
+                            color: function(params) {
+                                // 动态分配国家颜色
+                                const colorMap = {
+                                    '英国': '#e74c3c', // 红
+                                    '英法': '#e67e22', // 橙
+                                    '俄国': '#2ecc71', // 绿
+                                    '日本': '#9b59b6'  // 紫
+                                };
+                                return colorMap[params.name] || '#3498db';
+                            }
+                        }
+                    }
+                ]
+            };
+            myChart.setOption(option);
+        }
+
+        // ==========================================
+        // 第四部分：核心交互逻辑 (时空动态联动)
+        // ==========================================
+        
+        // 核心更新函数：接收当前年份作为参数
+        function updateSystem(currentYear) {
+            // 1. 更新 UI 上的年份显示
+            document.getElementById('year-display').innerText = currentYear;
+
+            // 2. 过滤数据：只保留签约年份小于等于当前滑块年份的条约
+            const filteredData = treatyData.filter(item => item.year <= currentYear);
+
+            // 3. 清理旧数据，准备重新渲染
+            vectorSource.clear(); // 清空地图上的所有点
+            let totalPorts = 0;   // 累计口岸计数器
+            let areaStats = {};   // 国家面积统计对象
+
+            // 4. 遍历过滤后的数据进行处理
+            filteredData.forEach(item => {
+                // --- 统计逻辑 ---
+                totalPorts += item.ports; // 累加口岸
+                if (item.area > 0) {
+                    // 如果该国家已有记录则累加，否则初始化
+                    areaStats[item.country] = (areaStats[item.country] || 0) + item.area;
+                }
+
+                // --- 地图打点逻辑 ---
+                const feature = new ol.Feature({
+                    geometry: new ol.geom.Point(ol.proj.fromLonLat(item.coords)),
+                    name: item.name
+                });
+
+                // 为不同的国家设置不同的颜色
+                let color = '#3498db'; // 默认蓝
+                if (item.country.includes('英')) color = '#e74c3c';
+                if (item.country.includes('俄')) color = '#2ecc71';
+                if (item.country.includes('日')) color = '#9b59b6';
+
+                feature.setStyle(new ol.style.Style({
+                    image: new ol.style.Circle({
+                        radius: 8,
+                        fill: new ol.style.Fill({ color: color }),
+                        stroke: new ol.style.Stroke({ color: '#fff', width: 2 })
+                    })
+                }));
+
+                vectorSource.addFeature(feature);
+            });
+
+            // 5. 更新左侧面板的数字
+            document.getElementById('port-count').innerText = totalPorts;
+
+            // 6. 重新渲染 ECharts 图表
+            renderChart(areaStats);
+        }
+
+        // ==========================================
+        // 第五部分：事件绑定与初始化
+        // ==========================================
+        
+        // 监听滑块拖动事件
+        const slider = document.getElementById('year-slider');
+        slider.addEventListener('input', function(e) {
+            const selectedYear = parseInt(e.target.value, 10);
+            updateSystem(selectedYear); // 触发系统更新
+        });
+
+        // 监听窗口大小改变，使图表自适应
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+
+        // 页面加载完成后，自动触发一次 1840 年（初始状态）的渲染
+        updateSystem(1840);
+
+    </script>
+</body>
+</html>
